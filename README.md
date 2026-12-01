@@ -2,7 +2,7 @@
 
 > 配合 [bilibili-ambilight](https://github.com/iceorange-dev/bilibili-ambilight) 使用的用户脚本：让环境光底下的页面**看得清、接得上、换个字体**。
 
-An all-in-one userscript for [bilibili-ambilight](https://github.com/iceorange-dev/bilibili-ambilight). Text adapts to the moving glow, the background carries on past the player, and the site font is one click away. **Unofficial.**
+文字会随动态光晕自适应，背景会延伸至播放器之外，站点字体一键即可切换。 **非官方**
 
 [![version](https://img.shields.io/badge/version-1.0.0-fb7299)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
