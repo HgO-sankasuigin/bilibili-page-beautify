@@ -156,6 +156,15 @@ https://raw.githubusercontent.com/HgO-sankasuigin/bilibili-page-beautify/main/bi
 
 ---
 
+## 关于这个项目
+
+- 个人自用脚本，非官方，与哔哩哔哩无关联
+- 只在 macOS + Safari + Userscripts 上实测过，其他浏览器未验证
+- 依赖 B 站现有 DOM 结构，改版后可能局部失效
+- 代码在 AI 协助下完成，取舍与测试由作者负责
+
+---
+
 ## 许可与致谢
 
 MIT，见 [LICENSE](LICENSE)。
