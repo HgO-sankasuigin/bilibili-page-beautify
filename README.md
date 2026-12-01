@@ -50,7 +50,7 @@
 ### Safari（macOS）
 
 1. App Store 装 [Userscripts](https://apps.apple.com/app/id1463298887)（免费）
-2. Safari → 设置 → 扩展 → 勾选 **Userscripts**，允许访问 `bilibili.com` / `youtube.com`（选「始终允许」）
+2. Safari → 设置 → 扩展 → 勾选 **Userscripts**，允许访问 `bilibili.com`（选「始终允许」）
 3. 点工具栏图标，首次会让你选一个文件夹存放脚本
 4. 点 `+` 新建脚本，把脚本全文粘进去，保存
 5. 刷新页面
@@ -93,13 +93,12 @@ https://raw.githubusercontent.com/HgO-sankasuigin/bilibili-page-beautify/main/bi
 
 面板分区：
 
-1. **环境光（自绘）** — YouTube 专用，B 站装了扩展可忽略
-2. **滚出光晕后的背景** — 纯黑 / 视频封面 / 自定义背景
-3. **背景浓度、背景模糊** — 两个滑杆
-4. **文字字体** — 上排本机、下排可下载
-5. **其他** — 评论区输入框透明
-6. **面板外观** — 深色 / 浅色 / 强调色
-7. **状态** — 环境光状态、背景来源、命中元素
+1. **滚出光晕后的背景** — 纯黑 / 视频封面 / 自定义背景
+2. **背景浓度、背景模糊** — 两个滑杆
+3. **文字字体** — 上排本机、下排可下载
+4. **其他** — 评论区输入框透明
+5. **面板外观** — 深色 / 浅色 / 强调色
+6. **状态** — 环境光状态、背景来源、命中元素
 
 设置存 `localStorage`，不可用时自动退回 cookie。
 
@@ -118,9 +117,6 @@ https://raw.githubusercontent.com/HgO-sankasuigin/bilibili-page-beautify/main/bi
 
 **评论区输入框还是黑的**
 面板「其他」→ 评论区输入框透明。
-
-**YouTube 上没有背景延续**
-需要面板顶部「环境光（自绘）」处于开启状态；若提示「浏览器不允许读取视频像素」，说明该视频是受保护内容。
 
 ---
 
@@ -141,7 +137,6 @@ https://raw.githubusercontent.com/HgO-sankasuigin/bilibili-page-beautify/main/bi
 - 依赖 B 站当前类名（`.bpx-player-*`、`#commentapp` 等），**站点改版可能失效**
 - 评论区是 Web Component（`bili-comments`），文字在 shadow DOM 内，靠递归遍历处理，极深嵌套可能漏
 - 作者主要在 Safari 实测，Chrome / Edge / Firefox 未逐一验证
-- YouTube 的自绘环境光是整帧模糊，观感比真扩展的「分块取色」粗，但开销极低
 
 ---
 

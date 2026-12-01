@@ -4,7 +4,7 @@
 // @name:zh-TW   環境光 · 頁面美化（Bilibili）
 // @namespace    https://github.com/HgO-sankasuigin/bilibili-page-beautify
 // @version      1.0.0
-// @description  配合「Bilibili 环境光」使用：① 页面文字随背景明暗自动切黑/白（含评论区）；② 滚出光晕后把背景渐变成视频封面或自定义图片，最多 5 个预设；③ 一键换全站字体（含可下载的网页字体）；④ YouTube 自绘环境光。右下角悬浮球 / Alt+Shift+S 打开设置。
+// @description  配合「Bilibili 环境光」使用：① 页面文字随背景明暗自动切黑/白（含评论区）；② 滚出光晕后把背景渐变成视频封面或自定义图片，最多 5 个预设；③ 一键换全站字体（含可下载的网页字体）。右下角悬浮球 / Alt+Shift+S 打开设置。
 // @author       HgO-sankasuigin
 // @license      MIT
 // @homepageURL  https://github.com/HgO-sankasuigin/bilibili-page-beautify
@@ -15,7 +15,6 @@
 // @match        https://space.bilibili.com/*
 // @match        https://search.bilibili.com/*
 // @match        https://t.bilibili.com/*
-// @match        https://www.youtube.com/*
 // @run-at       document-end
 // @grant        none
 // ==/UserScript==
@@ -39,9 +38,6 @@ try {
     pageBgCustom: '',     // 手动指定的主页背景（链接或 data: URL）
     bgStrength: 0.30,
     bgBlur: 30,
-    glowOn: null,         // null = 自动（YouTube 默认开，B 站有扩展就不揽这活）
-    glowStrength: 65,     // 0–100
-    glowBlur: 90,         // px
     ballHidden: false,
     ballPos: null,
     clearCommentBox: true,  // 评论区输入框底板透明
@@ -189,38 +185,6 @@ html[data-amb-font] body *:not(i):not(svg):not(path):not([class*="icon"]):not([c
 /* 环境光自己铺了一层不透明的 .ambientlight__container 当页面黑板（z-index:-1），
    它比背景层高，必须设成透明，否则永远只看得到纯黑。 */
 html[data-ambientlight-enabled][data-amb-bg] .ambientlight__container {
-  background: transparent !important;
-}
-
-/* 自绘环境光：一块压在页面内容下面的画布，贴着视频边缘往外洇。
-   z-index 比背景延续层再低一层，这样「滚下去看评论区」时仍然由背景层接管。 */
-#amb-glow-layer {
-  position: fixed;
-  inset: -12vmax;
-  z-index: -3;
-  pointer-events: none;
-  display: none;
-}
-#amb-glow-layer canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* YouTube：环境光自己就是页面底色，必须让 ytd-app 那层不透明底透出来。 */
-html[data-amb-glow] ytd-app,
-html[data-amb-glow] ytd-watch-flexy,
-html[data-amb-glow] #page-container,
-html[data-amb-glow] ytd-app #content {
-  background: transparent !important;
-}
-
-/* YouTube：没有 .ambientlight__container 这块黑板，挡住背景层的是
-   ytd-app / ytd-watch-flexy 自己的不透明底色，要让它们透出来才看得到背景。 */
-html[data-amb-yt][data-amb-bg] ytd-app,
-html[data-amb-yt][data-amb-bg] ytd-watch-flexy,
-html[data-amb-yt][data-amb-bg] #page-container,
-html[data-amb-yt][data-amb-bg] ytd-app #content {
   background: transparent !important;
 }
 
@@ -657,31 +621,17 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
   let layerImg = null;
   let progressHit = '-';
 
-  /* 环境光是否开着：B 站靠扩展挂的 html 属性。
-     YouTube 没有 Safari 版的环境光扩展（官方只发 Chrome/Edge/Firefox），
-     那边用户多半配「Turn Off the Lights for Safari」的「氛围照明」，
-     它挂的是自己的标记。所以 YouTube 上退化成「有视频就当开着」。 */
+  /* 环境光是否开着：靠扩展挂在 html 上的属性。 */
   function isAmbilightOn() {
-    const h = document.documentElement;
-    if (h.hasAttribute('data-ambientlight-enabled')) return true;
-    return IS_YT && !!document.querySelector(SITE.videoSel);
+    return document.documentElement.hasAttribute('data-ambientlight-enabled');
   }
 
-  /* 站点适配层：B 站和 YouTube 的播放器结构不同，其余逻辑（文字对比、
-     背景层、字体、面板）两边通用 —— 环境光本体就是同一套代码移植过去的，
-     连 --ytal-* 变量名和 .ambientlight__container 都一模一样。 */
-  const IS_YT = /(^|\.)youtube\.com$/.test(location.hostname);
-  const SITE = IS_YT
-    ? {
-        videoSel: '#movie_player video, video.html5-main-video, video',
-        playerSels: ['#movie_player', '.html5-video-player'],
-        pathRe: /^\/(watch|shorts)\b/
-      }
-    : {
-        videoSel: '#bilibili-player video, .bpx-player-container video, video',
-        playerSels: ['#playerWrap', '#bilibili-player', '.bpx-player-container'],
-        pathRe: /^\/(video|bangumi\/play|list|medialist\/play|festival|cheese\/play)\b/
-      };
+  /* 站点适配层：B 站播放器的结构与路径。 */
+  const SITE = {
+    videoSel: '#bilibili-player video, .bpx-player-container video, video',
+    playerSels: ['#playerWrap', '#bilibili-player', '.bpx-player-container'],
+    pathRe: /^\/(video|bangumi\/play|list|medialist\/play|festival|cheese\/play)\b/
+  };
 
   function isVideoPage() {
     return SITE.pathRe.test(location.pathname);
@@ -690,9 +640,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
   function findVideo() {
     return document.querySelector(SITE.videoSel);
   }
-
-  // 给 CSS 一个站点标记（YouTube 要把 ytd-app 的底色捅开才看得到背景层）
-  if (IS_YT) document.documentElement.setAttribute('data-amb-yt', '');
 
   function urlFromCss(bi, allowData) {
     if (!bi || bi === 'none') return null;
@@ -741,58 +688,7 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
     return null;
   }
 
-  // YouTube：播放器当前帧的缩略图 / ytInitialPlayerResponse 里的封面
-  /* 实在拿不到封面时，直接从当前画面截一帧当背景 —— 反正背景层本来就要糊，
-     640×360 放大到全屏看不出毛刺。Safari 读不到像素就返回 null。 */
-  let ytSnap = '';
-  let ytSnapFor = '';
-  function ytSnapshot() {
-    const v = findVideo();
-    if (!v || v.readyState < 2 || !v.videoWidth) return '';
-    const key = v.currentSrc || v.src || location.href;
-    if (ytSnapFor === key && ytSnap) return ytSnap;
-    try {
-      const c = document.createElement('canvas');
-      c.width = 640;
-      c.height = Math.round(640 * v.videoHeight / v.videoWidth) || 360;
-      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-      ytSnap = c.toDataURL('image/jpeg', 0.7);
-      ytSnapFor = key;
-      return ytSnap;
-    } catch (e) {
-      ytSnapFor = key;
-      return '';
-    }
-  }
-
-  function ytCoverUrl() {
-    // YouTube 会给页面挂一个 <link itemprop="thumbnailUrl">，SPA 换视频也会更新，
-    // 比 og:image 可靠得多，放在最优先
-    const link = document.querySelector('link[itemprop="thumbnailUrl"], link[itemprop="image"]');
-    if (link && link.href) return link.href;
-    const ov = document.querySelector('#movie_player .ytp-cued-thumbnail-overlay-image');
-    if (ov) {
-      const u = urlFromCss(getComputedStyle(ov).backgroundImage);
-      if (u) return u;
-    }
-    const ipr = window.ytInitialPlayerResponse;
-    const t = ipr && ipr.videoDetails && ipr.videoDetails.thumbnail && ipr.videoDetails.thumbnail.thumbnailUrl;
-    if (Array.isArray(t) && t.length) return fixProtocol(t[t.length - 1]);
-    const img = document.querySelector('ytd-watch-flexy #player-container img, #movie_player img');
-    if (img && img.src) return img.src;
-    const snap = ytSnapshot();
-    if (snap) return snap;
-    return null;
-  }
-
   function coverUrl() {
-    if (IS_YT) {
-      const u = ytCoverUrl();
-      if (u) return { url: u, from: 'YouTube 封面' };
-      const meta = document.querySelector('meta[property="og:image"]');
-      if (meta && meta.content) return { url: fixProtocol(meta.content), from: 'og:image' };
-      return null;
-    }
     const posterEl = playerPosterUrl();
     if (posterEl) return { url: fixProtocol(posterEl), from: 'player poster' };
 
@@ -1043,7 +939,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
   function tick() {
     rafId = 0;
     if (document.hidden) return;
-    applyGlow();
     targetProgress = computeTargetProgress();
     const diff = targetProgress - progress;
     if (Math.abs(diff) < 0.002) {
@@ -1059,114 +954,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
   function schedule() {
     if (!rafId) rafId = requestAnimationFrame(tick);
   }
-
-  /* ------------------------------------------------ 自繪環境光
-     環境光本體在 Safari 上沒有 YouTube 版（作者只發了 Chrome/Edge/Firefox），
-     所以在沒有擴展的站點自己畫：把 video 縮到 64×36 的畫布上，靠 CSS 模糊
-     放大鋪滿整頁。畫布在頁面內容下面，只有影片邊緣露出來的部分會亮。
-     這跟原擴展不是一回事（它做的是邊緣逐塊採樣），但觀感夠近，而且不吃 GPU。 */
-  const GLOW_FPS = 24;
-  let glowWrap = null;
-  let glowCanvas = null;
-  let glowCtx = null;
-  let glowRaf = 0;
-  let glowLast = 0;
-  let glowSig = '';
-  let glowFail = '';
-  let glowDrew = false;
-
-  function glowAuto() {
-    return cfg.glowOn === null || cfg.glowOn === undefined ? IS_YT : !!cfg.glowOn;
-  }
-
-  function glowWanted() {
-    return glowAuto() && isVideoPage() && isAmbilightOn() && !glowFail;
-  }
-
-  function ensureGlow() {
-    if (glowWrap && document.body.contains(glowWrap)) return glowWrap;
-    glowWrap = document.createElement('div');
-    glowWrap.id = 'amb-glow-layer';
-    glowCanvas = document.createElement('canvas');
-    glowCanvas.width = 64;
-    glowCanvas.height = 36;
-    glowWrap.appendChild(glowCanvas);
-    document.body.appendChild(glowWrap);
-    glowCtx = glowCanvas.getContext('2d', { alpha: false });
-    return glowWrap;
-  }
-
-  function drawGlowFrame() {
-    const v = findVideo();
-    if (!v || !glowCtx) return;
-    if (v.readyState < 2 || !v.videoWidth) return;
-    try {
-      glowCtx.drawImage(v, 0, 0, glowCanvas.width, glowCanvas.height);
-      glowDrew = true;
-    } catch (e) {
-      // Safari 对受保护内容 / 跨域视频会拒绝，读不到就直接放弃并说明原因
-      glowFail = (e && e.name === 'SecurityError') ? '浏览器不允许读取视频像素（受保护内容）' : String((e && e.name) || e);
-      console.warn('[ambilight-extras] 自绘环境光失败：', e);
-      stopGlow();
-    }
-  }
-
-  function glowLoop(ts) {
-    glowRaf = 0;
-    if (document.hidden || !glowWanted()) { return; }
-    if (ts - glowLast >= 1000 / GLOW_FPS) {
-      glowLast = ts;
-      drawGlowFrame();
-    }
-    scheduleGlow();
-  }
-
-  function scheduleGlow() {
-    if (!glowRaf) glowRaf = requestAnimationFrame(glowLoop);
-  }
-
-  function stopGlow() {
-    if (glowRaf) cancelAnimationFrame(glowRaf);
-    glowRaf = 0;
-    if (glowWrap) glowWrap.style.display = 'none';
-    document.documentElement.removeAttribute('data-amb-glow');
-    glowSig = '';
-    glowDrew = false;
-  }
-
-  function applyGlow() {
-    if (!glowWanted()) { stopGlow(); return; }
-    const W = ensureGlow();
-    const html = document.documentElement;
-    const sig = cfg.glowStrength + '/' + cfg.glowBlur;
-    if (sig !== glowSig) {
-      glowSig = sig;
-      glowCanvas.style.filter = 'blur(' + cfg.glowBlur + 'px) saturate(1.35)';
-      W.style.opacity = String(Math.max(0, Math.min(1, cfg.glowStrength / 100)));
-    }
-    if (W.style.display !== 'block') W.style.display = 'block';
-    if (!html.hasAttribute('data-amb-glow')) html.setAttribute('data-amb-glow', '');
-    // 影片在播才跑循环；暫停就畫一幀然後停手，省電
-    const v = findVideo();
-    if (v && !v.paused) scheduleGlow();
-    else if (v && !glowDrew && v.readyState >= 2) drawGlowFrame();
-  }
-
-  function refreshGlowNote() {
-    const el = panel && panel.querySelector('[data-role="glow-note"]');
-    if (!el) return;
-    if (glowFail) el.textContent = '画不出来：' + glowFail;
-    else if (!glowAuto()) el.textContent = '已关闭（B 站有环境光扩展时不建议开）';
-    else if (!isVideoPage()) el.textContent = '当前不是视频页，不绘制';
-    else el.textContent = '已开启 · ' + GLOW_FPS + 'fps · 64×36 采样后模糊放大';
-  }
-
-  document.addEventListener('play', (e) => {
-    if (e.target && e.target.tagName === 'VIDEO' && glowWanted()) scheduleGlow();
-  }, true);
-  document.addEventListener('pause', (e) => {
-    if (e.target && e.target.tagName === 'VIDEO') drawGlowFrame();
-  }, true);
 
   function refreshBg(quiet) {
     const next = resolveBg();
@@ -1185,9 +972,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
     bgUrl = null;
     reloadCfg();
     refreshBg(true);
-    glowFail = '';
-    glowSig = '';
-    applyGlow();
     schedule();
     // SPA 换视频后 poster / __INITIAL_STATE__ 会晚一点才更新，多补几次
     [600, 2200].forEach((t) => setTimeout(() => { refreshBg(); }, t));
@@ -1318,25 +1102,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
       <button class="amb-close" title="关闭">×</button>
       <h3>页面美化 <span style="opacity:.45;font-size:11px;font-weight:400">v${VERSION}</span></h3>
 
-      <div class="amb-sec">环境光（自绘 · 给没有扩展的站点，比如 Safari 上的 YouTube）</div>
-      <div class="amb-row">
-        <button data-role="glow-on">开启</button>
-        <button data-role="glow-off">关闭</button>
-      </div>
-      <div class="amb-note" data-role="glow-note"></div>
-
-      <div class="amb-sec">光晕强度</div>
-      <div class="amb-slider">
-        <input type="range" data-role="glow-range" min="0" max="100" step="1">
-        <span class="amb-val" data-role="glow-val"></span>
-      </div>
-
-      <div class="amb-sec">光晕模糊</div>
-      <div class="amb-slider">
-        <input type="range" data-role="glow-blur-range" min="0" max="200" step="5">
-        <span class="amb-val" data-role="glow-blur-val"></span>
-      </div>
-
       <div class="amb-sec">滚出光晕后的背景</div>
       <div class="amb-row">
         <button data-role="mode-black">默认纯黑</button>
@@ -1435,19 +1200,7 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
     panel.addEventListener('input', (e) => {
       const r = e.target;
       if (!r || r.tagName !== 'INPUT') return;
-      if (r.dataset.role === 'glow-range') {
-        cfg.glowOn = true;
-        cfg.glowStrength = Number(r.value);
-        glowSig = '';
-        applyGlow();
-        updateSliders();
-      } else if (r.dataset.role === 'glow-blur-range') {
-        cfg.glowOn = true;
-        cfg.glowBlur = Number(r.value);
-        glowSig = '';
-        applyGlow();
-        updateSliders();
-      } else if (r.dataset.role === 'strength-range') {
+      if (r.dataset.role === 'strength-range') {
         cfg.bgStrength = Number(r.value) / 100;
         schedule();
         updateSliders();
@@ -1502,12 +1255,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
       } else if (role === 'font-download') {
         const web = webByKey(btn.dataset.key);
         if (web) downloadAndApply(web);
-      } else if (role === 'glow-on') {
-        cfg.glowOn = true; glowFail = ''; glowSig = '';
-        save(); applyGlow(); refreshGlowNote(); renderPanel();
-      } else if (role === 'glow-off') {
-        cfg.glowOn = false; glowSig = '';
-        save(); stopGlow(); refreshGlowNote(); renderPanel();
       } else if (role.startsWith('mode-')) {
         cfg.bgMode = role.slice(5);
         save(); bgUrl = null; refreshBg(); renderPanel();
@@ -1558,14 +1305,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
     const br = panel.querySelector('[data-role="blur-range"]');
     const sv = panel.querySelector('[data-role="strength-val"]');
     const bv = panel.querySelector('[data-role="blur-val"]');
-    const gr = panel.querySelector('[data-role="glow-range"]');
-    const gb = panel.querySelector('[data-role="glow-blur-range"]');
-    const gv = panel.querySelector('[data-role="glow-val"]');
-    const gbv = panel.querySelector('[data-role="glow-blur-val"]');
-    if (gr) gr.value = cfg.glowStrength;
-    if (gb) gb.value = cfg.glowBlur;
-    if (gv) gv.textContent = cfg.glowStrength + '%';
-    if (gbv) gbv.textContent = cfg.glowBlur + 'px';
     if (sr) sr.value = Math.round(cfg.bgStrength * 100);
     if (br) br.value = cfg.bgBlur;
     if (sv) sv.textContent = Math.round(cfg.bgStrength * 100) + '%';
@@ -1707,7 +1446,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
   function renderPanel() {
     if (!panel) return;
     panel.querySelector('[data-role="status"]').innerHTML = statusHtml();
-    refreshGlowNote();
 
     const grid = panel.querySelector('[data-role="fonts"]');
     const current = cfg.fontOn ? (cfg.font || '').toLowerCase() : '';
@@ -1889,7 +1627,6 @@ html[data-amb-yt][data-amb-bg] ytd-app #content {
       bgMeta,
       progressHit,
       attrBg: document.documentElement.hasAttribute(BG_ATTR),
-      glow: { on: glowWanted(), fail: glowFail, drew: glowDrew, raf: !!glowRaf },
       fontAttr: document.documentElement.hasAttribute('data-amb-font'),
     };
   };
@@ -1925,8 +1662,6 @@ try {
     // B 站
     '.bpx-player-row-dm-wrap', '#danmukuBox', '.bilibili-player-video-danmaku',
     '.bpx-player-video-area', '.bpx-player-video-wrap',
-    // YouTube：字幕窗（黑白跟着画面走，别抢）、顶栏提示
-    '.ytp-caption-window-container', '.ytp-chrome-top'
   ].join(',');
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'LINK', 'META', 'TITLE', 'CANVAS', 'SVG', 'VIDEO']);
 
@@ -1945,29 +1680,17 @@ try {
   let timer = null;
   let scanTimer = null;
 
-  /* 站点适配层：环境光本体（YouTube 版与 B 站移植版）用的是同一套 DOM 契约
-     —— html[data-ambientlight-enabled]、.ambientlight__container、--ytal-*，
-     所以除了播放器选择器和深色主题标记，其余逻辑两边通用。 */
-  const IS_YT = /(^|\.)youtube\.com$/.test(location.hostname);
-  const SITE = IS_YT
-    ? {
-        videoSel: '#movie_player video, video.html5-main-video, video',
-        isDark: () => document.documentElement.hasAttribute('dark')
-      }
-    : {
-        videoSel: '#bilibili-player video, .bpx-player-video-wrap video, video',
-        isDark: () => document.documentElement.classList.contains('night-mode')
-      };
+  /* 站点适配层：播放器选择器与深夜主题标记。 */
+  const SITE = {
+    videoSel: '#bilibili-player video, .bpx-player-video-wrap video, video',
+    isDark: () => document.documentElement.classList.contains('night-mode')
+  };
 
   const video = () => document.querySelector(SITE.videoSel);
 
-  /* 环境光是否开着：B 站靠扩展挂的 html 属性；YouTube 没有 Safari 版扩展
-     （官方只发 Chrome/Edge/Firefox），那边多半配「Turn Off the Lights」的
-     氛围照明，标记不一样。所以 YouTube 上退化成「有视频就当开着」。 */
+  /* 环境光是否开着：靠扩展挂在 html 上的属性。 */
   function ambientOn() {
-    const h = document.documentElement;
-    if (h.hasAttribute('data-ambientlight-enabled')) return true;
-    return IS_YT && !!document.querySelector(SITE.videoSel);
+    return document.documentElement.hasAttribute('data-ambientlight-enabled');
   }
 
   // 解析顏色：Safari 對 color-mix() 的求值結果常是 `color(srgb 0 0 0)`，
@@ -2279,7 +2002,7 @@ try {
 
   // 播放器區域（彈幕列表、播放器面板都在裡面）：那裡的次要文字常是
   // rgba(255,255,255,.8) 這種「灰白」，看著發悶，這裡要拉滿不透明度
-  const PLAYER_HINT = /bpx-player|danmaku|dm-list|dm-panel|dm-wrap|ytp-|html5-video-player|movie_player/i;
+  const PLAYER_HINT = /bpx-player|danmaku|dm-list|dm-panel|dm-wrap/i;
   function inPlayerRegion(el) {
     let n = el, d = 0;
     while (n && d < 14) {
@@ -2551,15 +2274,6 @@ try {
   });
 
   if (ambientOn()) start();
-
-  // YouTube：SPA 换视频不会动任何属性，靠轮询看视频元素在不在
-  if (IS_YT) {
-    setInterval(() => {
-      const on = ambientOn();
-      if (on && !timer) start();
-      else if (!on && timer) { stop(); restoreAll(); }
-    }, 2000);
-  }
 
   let disabled = false;
   document.addEventListener('keydown', (e) => {
