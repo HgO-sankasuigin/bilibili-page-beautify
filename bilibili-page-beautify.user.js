@@ -1272,7 +1272,7 @@ html[data-ambientlight-enabled][data-amb-bg] .ambientlight__container {
       } else if (role === 'bg-file') {
         const input = document.getElementById('amb-bg-file');
         if (input) input.click();
-
+      } else if (role === 'clear-box') {
         cfg.clearCommentBox = true; save(); clearCommentBox(); renderPanel();
       } else if (role === 'clear-box-off') {
         cfg.clearCommentBox = false; save(); restoreCommentBox(); renderPanel();
