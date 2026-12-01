@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilibili-page-beautify
-// @name:zh-CN   环境光 · 页面美化（Bilibili / YouTube）
-// @name:zh-TW   環境光 · 頁面美化（Bilibili / YouTube）
+// @name:zh-CN   环境光 · 页面美化（Bilibili）
+// @name:zh-TW   環境光 · 頁面美化（Bilibili）
 // @namespace    https://github.com/HgO-sankasuigin/bilibili-page-beautify
 // @version      1.0.0
 // @description  配合「Bilibili 环境光」使用：① 页面文字随背景明暗自动切黑/白（含评论区）；② 滚出光晕后把背景渐变成视频封面或自定义图片，最多 5 个预设；③ 一键换全站字体（含可下载的网页字体）；④ YouTube 自绘环境光。右下角悬浮球 / Alt+Shift+S 打开设置。
@@ -19,9 +19,6 @@
 // @run-at       document-end
 // @grant        none
 // ==/UserScript==
-
-/* 两个脚本合到一个文件里，各自仍是独立 IIFE：
-   任何一边出错都不影响另一边启动。 */
 
 try {
 (function () {
