@@ -24,9 +24,8 @@ An all-in-one userscript for [bilibili-ambilight](https://github.com/iceorange-d
 | **文字自适应** | 逐元素判断「它脚下多亮」，背景暗→亮字、背景亮→暗字，翻面带 600ms 渐变 |
 | **背景延续** | 滚出光晕后背景渐变到视频封面 / 自定义图片，带模糊与浓度滑杆，最多 5 个预设 |
 | **全站字体** | 13 个本机字体 + 7 个可下载网页字体，点击自动下载并应用 |
-| **YouTube 自绘环境光** | YouTube 没有官方环境光扩展，这里自己画一层 |
 
-支持 B 站（视频 / 番剧 / 列表 / 收藏夹 / 活动 / 课堂 / 空间 / 搜索 / 动态）与 YouTube。
+支持 B 站（视频 / 番剧 / 列表 / 收藏夹 / 活动 / 课堂 / 空间 / 搜索 / 动态）。
 
 ---
 
@@ -71,7 +70,7 @@ An all-in-one userscript for [bilibili-ambilight](https://github.com/iceorange-d
 2. 同上，拖入或「从文件导入」
 3. 如果装了完全不动：把 Tampermonkey 更新到最新版（新版 Chrome 对旧扩展引擎有限制）
 
-### 在线安装（已发布到 GitHub 后）
+### 在线安装
 
 ```text
 https://raw.githubusercontent.com/HgO-sankasuigin/bilibili-page-beautify/main/bilibili-page-beautify.user.js
